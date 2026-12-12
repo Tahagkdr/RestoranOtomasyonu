@@ -17,6 +17,7 @@ public class RezervasyonForm : XtraForm
     private readonly GridControl _grid = new() { Dock = DockStyle.Fill };
     private readonly SimpleButton _btnKaydet = new() { Text = "Kaydet", Width = 100, Location = new Point(12, 12) };
     private readonly SimpleButton _btnSil = new() { Text = "Sil", Width = 100, Location = new Point(122, 12) };
+    private readonly SimpleButton _btnExcel = new() { Text = "Excel'e Aktar", Width = 130, Location = new Point(232, 12) };
 
     private BindingList<Rezervasyon> _liste = new();
     private List<Masa> _masalar = new();
@@ -30,7 +31,7 @@ public class RezervasyonForm : XtraForm
         var ust = new PanelControl { Dock = DockStyle.Top, Height = 52, BorderStyle = BorderStyles.NoBorder };
         ust.Controls.Add(_btnKaydet);
         ust.Controls.Add(_btnSil);
-
+        ust.Controls.Add(_btnExcel);
         Controls.Add(_grid);
         Controls.Add(ust);
 
@@ -38,6 +39,7 @@ public class RezervasyonForm : XtraForm
         FormClosed += (s, e) => _servis.Dispose();
         _btnKaydet.Click += BtnKaydet_Click;
         _btnSil.Click += BtnSil_Click;
+        _btnExcel.Click += BtnExcel_Click;
     }
 
     private void Baslat()
@@ -158,6 +160,26 @@ public class RezervasyonForm : XtraForm
         catch (Exception ex)
         {
             XtraMessageBox.Show(ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void BtnExcel_Click(object? sender, EventArgs e)
+    {
+        using var dlg = new SaveFileDialog
+        {
+            Filter = "Excel Dosyası|*.xlsx",
+            FileName = "rezervasyonlar.xlsx"
+        };
+        if (dlg.ShowDialog() != DialogResult.OK) return;
+
+        try
+        {
+            _grid.ExportToXlsx(dlg.FileName);
+            XtraMessageBox.Show("Dışa aktarıldı.", "Bilgi");
+        }
+        catch (Exception ex)
+        {
+            XtraMessageBox.Show("Dışa aktarılamadı: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }
