@@ -12,7 +12,7 @@ public record AiSonuc(string Metin, string Kaynak);
 
 public class YapayZekaServisi
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90) };
     private static readonly CultureInfo Tr = new("tr-TR");
 
     private static string? Anahtar => Environment.GetEnvironmentVariable("GEMINI_API_KEY");
