@@ -157,6 +157,10 @@ namespace RestoranOtomasyonu.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("GorselAdi")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("KategoriId")
                         .HasColumnType("INTEGER");
 

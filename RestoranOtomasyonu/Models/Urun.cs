@@ -10,6 +10,9 @@ public class Urun : BaseEntity
     public decimal Fiyat { get; set; }
     public bool Aktif { get; set; } = true;
 
+    [MaxLength(200)]
+    public string? GorselAdi { get; set; }
+
     public int KategoriId { get; set; }
     public Kategori? Kategori { get; set; }
 }

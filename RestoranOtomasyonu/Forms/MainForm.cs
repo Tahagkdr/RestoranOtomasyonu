@@ -198,10 +198,10 @@ public class MainForm : XtraForm
                 Ac(() => new SalonForm());
                 break;
             case "urun":
-                Ac(() => new SayfaKabugu("Ürün Yönetimi", "Menüdeki ürünleri ekleyin, düzenleyin ve fiyatlarını güncelleyin.", new UrunForm()));
+                Ac(() => new UrunSayfasi());
                 break;
             case "rezervasyon":
-                Ac(() => new SayfaKabugu("Rezervasyonlar", "Gelen rezervasyonları takip edin, masa atayın.", new RezervasyonForm()));
+                Ac(() => new RezervasyonSayfasi());
                 break;
         }
     }

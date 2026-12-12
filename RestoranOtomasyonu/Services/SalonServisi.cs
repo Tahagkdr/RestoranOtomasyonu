@@ -10,7 +10,7 @@ namespace RestoranOtomasyonu.Services;
 
 public record MasaKarti(int Id, string Ad, int Kapasite, MasaDurumu Durum, decimal Tutar, int Dakika);
 public record KategoriKaydi(int Id, string Ad);
-public record UrunKarti(int Id, string Ad, decimal Fiyat, int KategoriId, string Kategori);
+public record UrunKarti(int Id, string Ad, decimal Fiyat, int KategoriId, string Kategori, string? Gorsel);
 public record AdisyonSatiri(int KalemId, string Ad, int Adet, decimal BirimFiyat)
 {
     public decimal Tutar => Adet * BirimFiyat;
@@ -60,7 +60,7 @@ public class SalonServisi
         var tr = StringComparer.Create(new CultureInfo("tr-TR"), true);
         return db.Urunler.AsNoTracking().Include(u => u.Kategori).Where(u => u.Aktif).ToList()
             .OrderBy(u => u.Ad, tr)
-            .Select(u => new UrunKarti(u.Id, u.Ad, u.Fiyat, u.KategoriId, u.Kategori?.Ad ?? ""))
+            .Select(u => new UrunKarti(u.Id, u.Ad, u.Fiyat, u.KategoriId, u.Kategori?.Ad ?? "", u.GorselAdi))
             .ToList();
     }
 

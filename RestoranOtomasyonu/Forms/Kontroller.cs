@@ -4,24 +4,25 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.IO;
-using System.Linq;
 using System.Windows.Forms;
 using DevExpress.XtraEditors;
-using RestoranOtomasyonu.Models;
 
 namespace RestoranOtomasyonu.Forms;
 
 public static class Tema
 {
-    public static readonly Color Zemin = Color.FromArgb(246, 242, 237);
-    public static readonly Color Cerceve = Color.FromArgb(232, 224, 214);
-    public static readonly Color Koyu = Color.FromArgb(38, 30, 26);
-    public static readonly Color Gri = Color.FromArgb(128, 116, 106);
-    public static readonly Color Turuncu = Color.FromArgb(217, 101, 38);
-    public static readonly Color Yesil = Color.FromArgb(46, 160, 110);
-    public static readonly Color Kirmizi = Color.FromArgb(207, 69, 58);
-    public static readonly Color Mavi = Color.FromArgb(70, 120, 200);
-    public static readonly Color Sari = Color.FromArgb(226, 168, 43);
+    public static readonly Color Zemin = Color.FromArgb(248, 243, 236);
+    public static readonly Color Cerceve = Color.FromArgb(234, 224, 212);
+    public static readonly Color Koyu = Color.FromArgb(33, 27, 24);
+    public static readonly Color Gri = Color.FromArgb(118, 108, 100);
+    public static readonly Color Turuncu = Color.FromArgb(214, 106, 44);
+    public static readonly Color Yesil = Color.FromArgb(47, 143, 105);
+    public static readonly Color Kirmizi = Color.FromArgb(196, 64, 64);
+    public static readonly Color Mavi = Color.FromArgb(62, 108, 176);
+    public static readonly Color Sari = Color.FromArgb(219, 162, 48);
+    public static readonly Color Mor = Color.FromArgb(112, 84, 140);
+    public static readonly Color Pembe = Color.FromArgb(158, 52, 66);
+    public static readonly Color Turkuaz = Color.FromArgb(40, 150, 150);
 
     // Ekran ölçeği (%100 = 1, %150 = 1.5)
     public static float Olcek { get; } = SistemOlcegi();
@@ -42,6 +43,25 @@ public static class Tema
     // Piksel cinsinden yazı tipi (ölçekleme çizim sırasında yapılır)
     public static Font Yazi(string aile, float punto, FontStyle stil = FontStyle.Regular)
         => new Font(aile, punto * 96f / 72f, stil, GraphicsUnit.Pixel);
+
+    public static Color Aydinlat(Color c, float f)
+        => Color.FromArgb(c.A, (int)(c.R + (255 - c.R) * f), (int)(c.G + (255 - c.G) * f), (int)(c.B + (255 - c.B) * f));
+
+    public static Color Karart(Color c, float f)
+        => Color.FromArgb(c.A, (int)(c.R * (1 - f)), (int)(c.G * (1 - f)), (int)(c.B * (1 - f)));
+
+    // Gradyanın ikinci rengi: uyumlu bir "komşu" renk
+    public static Color EsRenk(Color c)
+    {
+        int k = c.ToArgb();
+        if (k == Turuncu.ToArgb()) return Sari;
+        if (k == Yesil.ToArgb()) return Turkuaz;
+        if (k == Mavi.ToArgb()) return Mor;
+        if (k == Sari.ToArgb()) return Turuncu;
+        if (k == Kirmizi.ToArgb()) return Pembe;
+        if (k == Mor.ToArgb()) return Mavi;
+        return Karart(c, 0.35f);
+    }
 
     private static readonly Dictionary<string, Image?> _onbellek = new();
 
@@ -87,14 +107,25 @@ public static class Tema
         return p;
     }
 
+    // Beyaz kart: sıcak gölge + üstte renkli şerit
     public static void KartCiz(Graphics g, int w, int h)
     {
-        using (var gp = Yuvarlak(new RectangleF(2, 4, w - 5, h - 6), 14))
-        using (var sb = new SolidBrush(Color.FromArgb(16, 80, 45, 10)))
+        for (int i = 3; i >= 1; i--)
+        {
+            using var gp = Yuvarlak(new RectangleF(2 - i, 7 - i, w - 5 + 2 * i, h - 6 + 2 * i), 14 + i);
+            using var sb = new SolidBrush(Color.FromArgb(7 + (4 - i) * 3, 150, 70, 20));
             g.FillPath(sb, gp);
+        }
+
         using var yol = Yuvarlak(new RectangleF(1, 1, w - 4, h - 6), 14);
-        using var fb = new SolidBrush(Color.White);
-        g.FillPath(fb, yol);
+        using (var fb = new SolidBrush(Color.White)) g.FillPath(fb, yol);
+
+        var durum = g.Save();
+        g.SetClip(yol, CombineMode.Intersect);
+        using (var lb = new LinearGradientBrush(new RectangleF(1, 1, w - 4, 5), Turuncu, Pembe, LinearGradientMode.Horizontal))
+            g.FillRectangle(lb, 1, 1, w - 4, 5);
+        g.Restore(durum);
+
         using var pen = new Pen(Cerceve);
         g.DrawPath(pen, yol);
     }
@@ -115,12 +146,42 @@ public static class Tema
             g.FillRectangle(gecis, 0, 0, w, h);
         }
     }
+
+    // Fotoğrafın üstüne sıcak kaplama: koyu espresso - terracotta - altın, süs daireleri ve alt şerit
+    public static void Kaplama(Graphics g, int w, int h, int alfa)
+    {
+        var alan = new Rectangle(0, 0, w, h);
+        using (var lb = new LinearGradientBrush(alan, Color.White, Color.White, LinearGradientMode.Horizontal))
+        {
+            lb.InterpolationColors = new ColorBlend(3)
+            {
+                Positions = new[] { 0f, 0.55f, 1f },
+                Colors = new[]
+                {
+                    Color.FromArgb(Math.Min(255, alfa + 30), 52, 22, 24),
+                    Color.FromArgb((int)(alfa * 0.72), 168, 72, 36),
+                    Color.FromArgb(Math.Max(0, alfa - 190), 214, 150, 52)
+                }
+            };
+            g.FillRectangle(lb, alan);
+        }
+
+        using (var b = new SolidBrush(Color.FromArgb(16, 255, 255, 255)))
+        {
+            g.FillEllipse(b, w - 230, -100, 320, 320);
+            g.FillEllipse(b, w - 110, h - 90, 190, 190);
+        }
+
+        using (var sb = new LinearGradientBrush(new Rectangle(0, h - 5, w, 5), Sari, Turuncu, LinearGradientMode.Horizontal))
+            g.FillRectangle(sb, 0, h - 5, w, 5);
+    }
 }
 
 // Başlıklı, yuvarlak köşeli beyaz kart (içine kontrol konur)
 public class KartPanel : Panel
 {
-    public string Baslik { get; set; } = "";
+    private string _baslik = "";
+    public string Baslik { get => _baslik; set { _baslik = value; Invalidate(); } }
 
     public KartPanel()
     {
@@ -136,16 +197,16 @@ public class KartPanel : Panel
         var g = e.Graphics;
         Tema.Basla(g, this, out int w, out int h);
         Tema.KartCiz(g, w, h);
-        if (string.IsNullOrEmpty(Baslik)) return;
-        using var f = Tema.Yazi("Segoe UI Semibold", 12.5f);
+        if (string.IsNullOrEmpty(_baslik)) return;
+        using var f = Tema.Yazi("Segoe UI Semibold", 13f);
         using var b = new SolidBrush(Tema.Koyu);
-        g.DrawString(Baslik, f, b, 20, 16);
-        using var aksan = new SolidBrush(Tema.Turuncu);
-        g.FillRectangle(aksan, 20, 44, 28, 3);
+        g.DrawString(_baslik, f, b, 20, 17);
+        using var aksan = new LinearGradientBrush(new RectangleF(20, 45, 36, 4), Tema.Turuncu, Tema.Pembe, LinearGradientMode.Horizontal);
+        g.FillRectangle(aksan, 20, 45, 36, 4);
     }
 }
 
-// Üstteki özet kartları
+// Üstteki özet kartları: tam renkli gradyan kart
 public class KpiKarti : Control
 {
     private string _baslik = "", _deger = "", _alt = "", _ikon = "";
@@ -168,27 +229,49 @@ public class KpiKarti : Control
     {
         var g = e.Graphics;
         g.Clear(Tema.Zemin);
+        if (Width < 20 || Height < 20) return;
         Tema.Basla(g, this, out int w, out int h);
-        Tema.KartCiz(g, w, h);
+
+        var kart = new RectangleF(2, 2, w - 6, h - 12);
+
+        // yumuşak renkli parlama
+        for (int i = 3; i >= 1; i--)
+        {
+            using var gp = Tema.Yuvarlak(new RectangleF(kart.X - i, kart.Y + 6 - i, kart.Width + 2 * i, kart.Height + 2 * i), 18 + i);
+            using var sb = new SolidBrush(Color.FromArgb(18 + (3 - i) * 8, _renk));
+            g.FillPath(sb, gp);
+        }
+
+        using var yol = Tema.Yuvarlak(kart, 18);
+        using (var lb = new LinearGradientBrush(kart, Tema.Aydinlat(_renk, 0.08f), Tema.EsRenk(_renk), 35f))
+            g.FillPath(lb, yol);
+
+        // süs daireleri
+        var durum = g.Save();
+        g.SetClip(yol, CombineMode.Intersect);
+        using (var b = new SolidBrush(Color.FromArgb(30, 255, 255, 255)))
+        {
+            g.FillEllipse(b, kart.Right - 90, kart.Y - 40, 140, 140);
+            g.FillEllipse(b, kart.Right - 40, kart.Bottom - 50, 90, 90);
+        }
+        g.Restore(durum);
 
         int d = 54;
-        var daire = new Rectangle(22, (h - d) / 2 - 2, d, d);
-        using (var b = new SolidBrush(Color.FromArgb(34, _renk)))
+        var daire = new RectangleF(22, kart.Y + (kart.Height - d) / 2, d, d);
+        using (var b = new SolidBrush(Color.FromArgb(60, 255, 255, 255)))
             g.FillEllipse(b, daire);
         using (var f = Tema.Yazi("Segoe UI Emoji", 18f))
-        using (var b = new SolidBrush(_renk))
         using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            g.DrawString(_ikon, f, b, daire, sf);
+            g.DrawString(_ikon, f, Brushes.White, daire, sf);
 
-        using (var f = Tema.Yazi("Segoe UI", 10f))
-        using (var b = new SolidBrush(Tema.Gri))
-            g.DrawString(_baslik, f, b, 92, 20);
-        using (var f = Tema.Yazi("Segoe UI", 24f, FontStyle.Bold))
-        using (var b = new SolidBrush(Tema.Koyu))
-            g.DrawString(_deger, f, b, 90, 38);
-        using (var f = Tema.Yazi("Segoe UI", 9f))
-        using (var b = new SolidBrush(_renk))
-            g.DrawString(_alt, f, b, 92, h - 38);
+        using (var f = Tema.Yazi("Segoe UI Semibold", 10.5f))
+        using (var b = new SolidBrush(Color.FromArgb(235, 255, 255, 255)))
+            g.DrawString(_baslik, f, b, 92, 18);
+        using (var f = Tema.Yazi("Segoe UI", 26f, FontStyle.Bold))
+            g.DrawString(_deger, f, Brushes.White, 90, 34);
+        using (var f = Tema.Yazi("Segoe UI", 9.5f))
+        using (var b = new SolidBrush(Color.FromArgb(225, 255, 255, 255)))
+            g.DrawString(_alt, f, b, 92, h - 40);
     }
 }
 
@@ -216,29 +299,40 @@ public class HeroPanel : Control
         if (Width < 10 || Height < 10) return;
         Tema.Basla(g, this, out int w, out int h);
 
-        using var yol = Tema.Yuvarlak(new RectangleF(0, 0, w - 1, h - 1), 18);
+        using var yol = Tema.Yuvarlak(new RectangleF(0, 0, w - 1, h - 1), 20);
         g.SetClip(yol);
         Tema.Kapla(g, Tema.Resim(_resimAdi), w, h);
+        Tema.Kaplama(g, w, h, 222);
 
-        using (var lb = new LinearGradientBrush(new Rectangle(0, 0, w, h),
-            Color.FromArgb(225, 28, 18, 12), Color.FromArgb(35, 28, 18, 12), LinearGradientMode.Horizontal))
-            g.FillRectangle(lb, 0, 0, w, h);
+        // "HOŞ GELDİNİZ" etiketi
+        using (var f = Tema.Yazi("Segoe UI Semibold", 10f))
+        {
+            float tw = g.MeasureString("HOŞ GELDİNİZ", f).Width + 26;
+            var rozet = new RectangleF(36, 28, tw, 26);
+            using (var ry = Tema.Yuvarlak(rozet, 13))
+            using (var rb = new SolidBrush(Color.FromArgb(60, 255, 255, 255)))
+                g.FillPath(rb, ry);
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString("HOŞ GELDİNİZ", f, Brushes.White, rozet, sf);
+        }
+        using (var f = Tema.Yazi("Segoe UI", 38f, FontStyle.Bold))
+            g.DrawString(_baslik, f, Brushes.White, 32, 60);
+        using (var f = Tema.Yazi("Segoe UI", 13.5f))
+            g.DrawString(_alt, f, Brushes.White, 36, h - 60);
 
-        using (var f = Tema.Yazi("Segoe UI Semibold", 10.5f))
-        using (var b = new SolidBrush(Color.FromArgb(255, 196, 140)))
-            g.DrawString("HOŞ GELDİNİZ", f, b, 38, 36);
-        using (var f = Tema.Yazi("Segoe UI", 36f, FontStyle.Bold))
-            g.DrawString(_baslik, f, Brushes.White, 34, 56);
-        using (var f = Tema.Yazi("Segoe UI", 13f))
-            g.DrawString(_alt, f, Brushes.WhiteSmoke, 38, h - 56);
-
-        using (var f = Tema.Yazi("Segoe UI Light", 40f))
+        using (var f = Tema.Yazi("Segoe UI Semibold", 40f))
         using (var sf = new StringFormat { Alignment = StringAlignment.Far })
-            g.DrawString(_saat, f, Brushes.White, new RectangleF(w - 330, 30, 300, 70), sf);
-        using (var f = Tema.Yazi("Segoe UI", 10.5f))
-        using (var b = new SolidBrush(Color.FromArgb(120, 230, 170)))
-        using (var sf = new StringFormat { Alignment = StringAlignment.Far })
-            g.DrawString("● Servis aktif", f, b, new RectangleF(w - 330, 100, 300, 24), sf);
+            g.DrawString(_saat, f, Brushes.White, new RectangleF(w - 336, 26, 300, 70), sf);
+
+        // "Servis aktif" hapı
+        var canli = new RectangleF(w - 36 - 140, 104, 140, 26);
+        using (var cy = Tema.Yuvarlak(canli, 13))
+        using (var cb = new SolidBrush(Color.FromArgb(90, 20, 10, 20)))
+            g.FillPath(cb, cy);
+        using (var f = Tema.Yazi("Segoe UI Semibold", 10f))
+        using (var b = new SolidBrush(Color.FromArgb(130, 255, 190)))
+        using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            g.DrawString("● Servis aktif", f, b, canli, sf);
 
         g.ResetClip();
     }
@@ -264,18 +358,15 @@ public class SayfaBasligi : Control
         if (Width < 10 || Height < 10) return;
         Tema.Basla(g, this, out int w, out int h);
 
-        using var yol = Tema.Yuvarlak(new RectangleF(0, 0, w - 1, h - 1), 16);
+        using var yol = Tema.Yuvarlak(new RectangleF(0, 0, w - 1, h - 1), 18);
         g.SetClip(yol);
         Tema.Kapla(g, Tema.Resim("banner.jpg"), w, h);
-        using (var lb = new LinearGradientBrush(new Rectangle(0, 0, w, h),
-            Color.FromArgb(230, 28, 18, 12), Color.FromArgb(50, 28, 18, 12), LinearGradientMode.Horizontal))
-            g.FillRectangle(lb, 0, 0, w, h);
+        Tema.Kaplama(g, w, h, 215);
 
-        using (var f = Tema.Yazi("Segoe UI", 26f, FontStyle.Bold))
-            g.DrawString(_baslik, f, Brushes.White, 30, h / 2f - 38);
-        using (var f = Tema.Yazi("Segoe UI", 11.5f))
-        using (var b = new SolidBrush(Color.FromArgb(230, 220, 208)))
-            g.DrawString(_aciklama, f, b, 32, h / 2f + 6);
+        using (var f = Tema.Yazi("Segoe UI", 28f, FontStyle.Bold))
+            g.DrawString(_baslik, f, Brushes.White, 30, h / 2f - 40);
+        using (var f = Tema.Yazi("Segoe UI", 12f))
+            g.DrawString(_aciklama, f, Brushes.White, 32, h / 2f + 8);
         g.ResetClip();
     }
 }
@@ -316,146 +407,13 @@ public class SayfaKabugu : XtraForm
             {
                 v.OptionsView.ShowGroupPanel = false;
                 v.OptionsView.EnableAppearanceEvenRow = true;
-                v.Appearance.EvenRow.BackColor = Color.FromArgb(251, 248, 244);
+                v.Appearance.EvenRow.BackColor = Color.FromArgb(253, 247, 240);
                 v.RowHeight = Tema.S(36);
                 v.ColumnPanelRowHeight = Tema.S(40);
                 v.Appearance.HeaderPanel.Font = Tema.Yazi("Segoe UI Semibold", 10f);
                 v.Appearance.HeaderPanel.ForeColor = Tema.Koyu;
             }
             GridleriDuzenle(c);
-        }
-    }
-}
-
-public class SatirOgesi
-{
-    public string Sol = "";
-    public string Alt = "";
-    public string Sag = "";
-    public float Oran = -1;
-    public Color Renk = Tema.Turuncu;
-}
-
-// Sıralı liste (açık adisyonlar, çok satanlar)
-public class SatirListesi : Control
-{
-    private List<SatirOgesi> _ogeler = new();
-    public string BosMesaj { get; set; } = "Kayıt yok";
-
-    public SatirListesi()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
-                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.White;
-    }
-
-    public void Ayarla(IEnumerable<SatirOgesi> ogeler)
-    {
-        _ogeler = ogeler.ToList();
-        Invalidate();
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        var g = e.Graphics;
-        g.Clear(Color.White);
-        Tema.Basla(g, this, out int w, out int h);
-
-        if (_ogeler.Count == 0)
-        {
-            using var f0 = Tema.Yazi("Segoe UI", 10.5f);
-            using var b0 = new SolidBrush(Tema.Gri);
-            g.DrawString(BosMesaj, f0, b0, 2, 8);
-            return;
-        }
-
-        const int satir = 58;
-        using var fKalin = Tema.Yazi("Segoe UI Semibold", 10.5f);
-        using var fKucuk = Tema.Yazi("Segoe UI", 9f);
-        using var koyu = new SolidBrush(Tema.Koyu);
-        using var gri = new SolidBrush(Tema.Gri);
-        using var cizgi = new Pen(Color.FromArgb(240, 233, 224));
-        using var sagHiza = new StringFormat { Alignment = StringAlignment.Far };
-        using var ortala = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-
-        int y = 0;
-        for (int i = 0; i < _ogeler.Count && y < h; i++, y += satir)
-        {
-            var o = _ogeler[i];
-            var daire = new Rectangle(0, y + 8, 36, 36);
-            using (var b = new SolidBrush(Color.FromArgb(34, o.Renk)))
-                g.FillEllipse(b, daire);
-            using (var b = new SolidBrush(o.Renk))
-                g.DrawString((i + 1).ToString(), fKalin, b, daire, ortala);
-
-            g.DrawString(o.Sol, fKalin, koyu, 48, y + 6);
-            g.DrawString(o.Alt, fKucuk, gri, 48, y + 27);
-            g.DrawString(o.Sag, fKalin, koyu, new RectangleF(0, y + 6, w - 2, 24), sagHiza);
-
-            if (o.Oran >= 0)
-            {
-                float bw = w - 50;
-                using (var b = new SolidBrush(Color.FromArgb(240, 233, 224)))
-                    g.FillRectangle(b, 48, y + 47, bw, 5);
-                using (var b = new SolidBrush(o.Renk))
-                    g.FillRectangle(b, 48, y + 47, Math.Max(6, bw * o.Oran), 5);
-            }
-
-            g.DrawLine(cizgi, 0, y + satir - 1, w, y + satir - 1);
-        }
-    }
-}
-
-// Masaların renkli durum kutucukları
-public class MasaDurumPanel : Control
-{
-    private List<(string Ad, MasaDurumu Durum)> _masalar = new();
-
-    public MasaDurumPanel()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
-                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.White;
-    }
-
-    public void Ayarla(IEnumerable<(string Ad, MasaDurumu Durum)> masalar)
-    {
-        _masalar = masalar.ToList();
-        Invalidate();
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        var g = e.Graphics;
-        g.Clear(Color.White);
-        Tema.Basla(g, this, out int gw, out int gh);
-        if (_masalar.Count == 0 || gw < 100) return;
-
-        int kolon = Math.Max(2, (gw + 8) / 108);
-        float w = (gw - (kolon - 1) * 8f) / kolon;
-        const float h = 54f;
-
-        using var fAd = Tema.Yazi("Segoe UI Semibold", 9.5f);
-        using var fDurum = Tema.Yazi("Segoe UI", 8.5f);
-
-        for (int i = 0; i < _masalar.Count; i++)
-        {
-            var (ad, durum) = _masalar[i];
-            float x = (i % kolon) * (w + 8);
-            float y = (i / kolon) * (h + 8);
-            if (y + h > gh + 4) break;
-
-            Color renk = durum == MasaDurumu.Dolu ? Tema.Kirmizi
-                       : durum == MasaDurumu.Rezerve ? Tema.Sari : Tema.Yesil;
-            string yazi = durum == MasaDurumu.Dolu ? "Dolu"
-                        : durum == MasaDurumu.Rezerve ? "Rezerve" : "Boş";
-
-            using var yol = Tema.Yuvarlak(new RectangleF(x, y, w, h), 10);
-            using (var b = new SolidBrush(Color.FromArgb(26, renk))) g.FillPath(b, yol);
-            using (var p = new Pen(Color.FromArgb(110, renk))) g.DrawPath(p, yol);
-            using (var b = new SolidBrush(renk)) g.FillEllipse(b, x + 10, y + 10, 10, 10);
-            using (var b = new SolidBrush(Tema.Koyu)) g.DrawString(ad, fAd, b, x + 25, y + 6);
-            using (var b = new SolidBrush(renk)) g.DrawString(yazi, fDurum, b, x + 10, y + 29);
         }
     }
 }
