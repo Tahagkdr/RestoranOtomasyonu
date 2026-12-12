@@ -22,7 +22,7 @@ namespace RestoranOtomasyonu
                 VeriTohumlama.Calistir(db);
             }
 
-            Application.Run(new UrunForm());
+            Application.Run(new SiparisForm());
         }
     }
 }
