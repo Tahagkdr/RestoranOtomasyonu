@@ -1,4 +1,8 @@
-﻿namespace RestoranOtomasyonu
+﻿using Microsoft.EntityFrameworkCore;
+using RestoranOtomasyonu.Forms;
+using RestoranOtomasyonu.Data;
+
+namespace RestoranOtomasyonu
 {
     internal static class Program
     {
@@ -11,7 +15,14 @@
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new Form1());
+
+            using (var db = new AppDbContext())
+            {
+                db.Database.Migrate();
+                VeriTohumlama.Calistir(db);
+            }
+
+            Application.Run(new UrunForm());
         }
     }
 }
