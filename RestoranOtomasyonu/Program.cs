@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using DevExpress.LookAndFeel;
+using Microsoft.EntityFrameworkCore;
 using RestoranOtomasyonu.Forms;
 using RestoranOtomasyonu.Data;
 
@@ -22,7 +23,9 @@ namespace RestoranOtomasyonu
                 VeriTohumlama.Calistir(db);
             }
 
-            Application.Run(new SiparisForm());
+            UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+
+            Application.Run(new MainForm());
         }
     }
 }

@@ -34,7 +34,9 @@ public class SiparisForm : XtraForm
         _cmbUrun.Location = new Point(12, 15);
         _spnAdet.Location = new Point(264, 15);
         _btnEkle.Location = new Point(344, 13);
+        _btnUrunler.Location = new Point(450, 13);
         _btnRezervasyon.Location = new Point(590, 13);
+
         ust.Controls.AddRange(new Control[] { _cmbUrun, _spnAdet, _btnEkle, _btnUrunler, _btnRezervasyon });
 
         var alt = new PanelControl { Dock = DockStyle.Bottom, Height = 56, BorderStyle = BorderStyles.NoBorder };
