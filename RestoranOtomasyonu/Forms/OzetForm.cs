@@ -1,4 +1,5 @@
-﻿using DevExpress.XtraCharts;
+﻿using System.Globalization;
+using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
@@ -37,6 +38,11 @@ public class OzetForm : XtraForm
         Controls.Add(_grafik);
         Controls.Add(acikKutu);
         Controls.Add(kartlar);
+        Controls.Add(new BannerPanel("banner.jpg")
+        {
+            Baslik = "Lezzet Durağı",
+            AltBaslik = DateTime.Now.ToString("d MMMM yyyy, dddd", new CultureInfo("tr-TR"))
+        });
 
         Load += (s, e) => Yukle();
     }
