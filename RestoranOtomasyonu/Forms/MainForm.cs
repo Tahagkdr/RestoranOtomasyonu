@@ -171,6 +171,7 @@ public class MainForm : XtraForm
         _menu.Ekle("siparis", "🍽", "Masalar ve Sipariş");
         _menu.Ekle("urun", "📋", "Ürün Yönetimi");
         _menu.Ekle("rezervasyon", "📅", "Rezervasyonlar");
+        _menu.Ekle("ai", "✨", "Yapay Zeka");
         _menu.Secildi += Git;
 
         // Önce Fill, sonra Left eklenmeli (yerleşim sırası)
@@ -203,6 +204,10 @@ public class MainForm : XtraForm
             case "rezervasyon":
                 Ac(() => new RezervasyonSayfasi());
                 break;
+            case "ai":
+                Ac(() => new AsistanSayfasi());
+                break;
+            
         }
     }
 
